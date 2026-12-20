@@ -53,6 +53,8 @@ pytz==2026.3.post1
 # desktop app works out of the box.
 openai==3.8.0
 google-genai==2.22.0
+# Mode NBA (autoclip nba) : choix des actions par Claude si ANTHROPIC_API_KEY est définie.
+anthropic==2.23.0
 dashscope==1.27.4
 
 # --- test tooling ---

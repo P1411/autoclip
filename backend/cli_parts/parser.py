@@ -109,6 +109,10 @@ def build_parser() -> argparse.ArgumentParser:
     c._add_llm_args(r)
     r.set_defaults(func=c.cmd_run)
 
+    from backend.nba.pipeline import add_parser as _add_nba_parser
+
+    _add_nba_parser(sub)
+
     l = sub.add_parser("list", help="列出项目")
     l.add_argument("--limit", type=int, default=30)
     l.add_argument("--json", action="store_true")
