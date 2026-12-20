@@ -52,6 +52,8 @@ class FinishOptions:
     endcard: Path | None = None      # image 1080x1920 officielle « NBA | prime »
     layout: str = "plein"               # plein = 9:16 plein cadre qui suit l'action ; accroche = fond flou
     bottom_cut: float = BOTTOM_CUT
+    zoom: float = 1.5                   # grossissement de l'action (1 = toute la hauteur utile), jamais déformé
+    y_focus: float = 0.6                # position verticale du cadre zoomé (0 = haut, 1 = bas de la zone utile)
     cta_index: int = 0
 
 
@@ -150,9 +152,12 @@ def render_action(src: Path, spec: ClipSpec, info: media.VideoInfo, opts: Finish
                   work: Path, bubble: Path | None) -> Path:
     """Action recadrée en 1080x1920 30 fps, son d'origine, bulle éventuelle."""
     dur = spec.end - spec.start
-    crop_h = int(info.height * opts.bottom_cut) // 2 * 2
+    usable_h = int(info.height * opts.bottom_cut)
+    crop_h = int(usable_h / max(1.0, opts.zoom)) // 2 * 2
+    crop_y = int((usable_h - crop_h) * min(1.0, max(0.0, opts.y_focus)))
     if opts.layout == "accroche":
-        crop_w = min(info.width, int(crop_h * 4 / 3) // 2 * 2)
+        # Image 4:5 (1080x1350) : nettement plus grande à l'écran qu'un 16:9, sans déformation.
+        crop_w = min(info.width, int(crop_h * 4 / 5) // 2 * 2)
     else:
         crop_w = int(crop_h * 9 / 16) // 2 * 2
     centers = track.track(src, spec.start, dur, info.width, info.height, crop_w, opts.bottom_cut)
@@ -160,10 +165,10 @@ def render_action(src: Path, spec: ClipSpec, info: media.VideoInfo, opts: Finish
     cmds.write_text(track.sendcmd_script(centers, info.width, crop_w, out_fps=FPS, target="crop"))
     x0 = max(0, min(info.width - crop_w, int(centers[0] * info.width - crop_w / 2)))
     cmd_path = str(cmds).replace("\\", "/").replace(":", "\\:")
-    fg = (f"fps={FPS},sendcmd=f='{cmd_path}',crop=w={crop_w}:h={crop_h}:x={x0}:y=0")
+    fg = (f"fps={FPS},sendcmd=f='{cmd_path}',crop=w={crop_w}:h={crop_h}:x={x0}:y={crop_y}")
     if opts.layout == "accroche":
         fg_h = int(W * crop_h / crop_w) // 2 * 2
-        chain = (f"[0:v]split[a][b];[a]fps={FPS},crop=iw:{crop_h}:0:0,scale=-2:{H},crop={W}:{H},"
+        chain = (f"[0:v]split[a][b];[a]fps={FPS},crop=iw:{usable_h}:0:0,scale=-2:{H},crop={W}:{H},"
                  f"gblur=sigma=30,eq=brightness=-0.12[bg];[b]{fg},scale={W}:{fg_h}:flags=lanczos[fg];"
                  f"[bg][fg]overlay=(W-w)/2:(H-h)/2[v0]")
     else:

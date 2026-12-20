@@ -19,7 +19,13 @@ autoclip nba Highlights1.mp4 --plan plan.json
 
 # Voir seulement les actions repérées
 autoclip nba Highlights1.mp4 --analyse-seule
+
+# Sans clé, Claude dans le chat choisit : planches d'images par action, puis plan.json
+autoclip nba Highlights1.mp4 --planches planches/   # écrit candidat-01.jpg…, candidats.json, plan-modele.json
+autoclip nba Highlights1.mp4 --plan planches/plan.json
 ```
+
+`--zoom` (défaut 1.5) grossit l'action sans jamais déformer l'image ; `--zoom 1` garde le plan large.
 
 ## Ce que fait la commande
 
